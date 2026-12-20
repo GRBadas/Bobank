@@ -2385,14 +2385,47 @@ function parsePdfTextStatement(lines,card){
     return{data:date.data,desc,val,tipo:pdfTransactionKind(rawValue,desc,card)};
   }).filter(Boolean);
 }
+function parsePdfTableStatement(pages,card){
+  const transactions=[];let carryDescription='';
+  pages.forEach(page=>{
+    const normalized=page.items.map(item=>({...item,norm:normalizeText(item.text)}));
+    const headerData=normalized.find(item=>item.norm==='data');
+    const headerDesc=normalized.find(item=>item.norm.startsWith('descricao'));
+    const headerId=normalized.find(item=>item.norm.includes('id da operacao'));
+    const headerValue=normalized.find(item=>item.norm==='valor');
+    const headerBalance=normalized.find(item=>item.norm==='saldo');
+    if(!headerData||!headerDesc||!headerId||!headerValue||!headerBalance)return;
+    const dates=normalized.filter(item=>/^\d{2}[-\/]\d{2}[-\/]\d{4}$/.test(item.text.trim())&&item.x<headerDesc.x).sort((a,b)=>b.y-a.y);
+    if(!dates.length)return;
+    const valueLeft=(headerId.x+headerValue.x)/2,valueRight=(headerValue.x+headerBalance.x)/2;
+    dates.forEach((dateItem,index)=>{
+      const near=item=>Math.abs(item.y-dateItem.y)<=22;
+      const descriptionParts=normalized.filter(item=>near(item)&&item.x>=headerDesc.x-5&&item.x<headerId.x-5).sort((a,b)=>b.y-a.y||a.x-b.x).map(item=>item.text.trim()).filter(Boolean);
+      const valueParts=normalized.filter(item=>near(item)&&item.x>=valueLeft&&item.x<valueRight).sort((a,b)=>b.y-a.y||a.x-b.x).map(item=>item.text.trim()).filter(Boolean);
+      const rawValue=valueParts.join(' '),amountMatch=rawValue.match(/(?:R\$\s*)?[+\-−]?\s*(?:\d{1,3}(?:\.\d{3})+|\d+)[,.]\d{2}/i);
+      if(!amountMatch)return;
+      let desc=descriptionParts.join(' ').replace(/\s+/g,' ').trim();
+      if(index===0&&carryDescription){desc=`${carryDescription} ${desc}`.replace(/\s+/g,' ').trim();carryDescription='';}
+      const val=Math.abs(parseStatementValue(amountMatch[0]));
+      if(!desc||!Number.isFinite(val)||val<=0)return;
+      transactions.push({data:parseStatementDate(dateItem.text),desc,val,tipo:/[-−]/.test(amountMatch[0])?'saida':'entrada'});
+    });
+    const lastDate=dates[dates.length-1];
+    const tail=normalized.filter(item=>item.y<lastDate.y-22&&item.y>lastDate.y-85&&item.x>=headerDesc.x-5&&item.x<headerId.x-5).sort((a,b)=>b.y-a.y||a.x-b.x).map(item=>item.text.trim()).filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
+    carryDescription=tail;
+  });
+  return transactions;
+}
 async function parsePdfStatement(buffer,card){
   if(!window.pdfjsLib)throw new Error('O leitor de PDF não foi carregado. Verifique sua conexão e tente novamente.');
   pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
-  const pdf=await pdfjsLib.getDocument({data:new Uint8Array(buffer)}).promise,lines=[];
+  const pdf=await pdfjsLib.getDocument({data:new Uint8Array(buffer)}).promise,lines=[],pages=[];
   for(let pageNumber=1;pageNumber<=pdf.numPages;pageNumber++){
     const page=await pdf.getPage(pageNumber),content=await page.getTextContent(),groups=[];
+    const pageItems=[];
     content.items.forEach(item=>{
       const x=item.transform?.[4]||0,y=item.transform?.[5]||0;
+      if(item.str?.trim())pageItems.push({x,y,text:item.str.trim()});
       let group=groups.find(candidate=>Math.abs(candidate.y-y)<3);
       if(!group){group={y,items:[]};groups.push(group);}
       group.items.push({x,text:item.str});
@@ -2401,9 +2434,12 @@ async function parsePdfStatement(buffer,card){
       const line=group.items.sort((a,b)=>a.x-b.x).map(item=>item.text.trim()).filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
       if(line)lines.push(line);
     });
+    pages.push({items:pageItems});
   }
   if(!lines.length)throw new Error('Este PDF não possui texto selecionável. Exporte o extrato em PDF pelo aplicativo do banco, em vez de usar uma foto digitalizada.');
-  const items=parsePdfTextStatement(lines,card);
+  const documentText=normalizeText(lines.join(' '));
+  const tableItems=documentText.includes('extrato de conta')&&documentText.includes('id da operacao')?parsePdfTableStatement(pages,card):[];
+  const items=tableItems.length?tableItems:parsePdfTextStatement(lines,card);
   if(!items.length)throw new Error('Não consegui identificar lançamentos neste PDF. Confira se as linhas possuem data, descrição e valor.');
   return items;
 }
