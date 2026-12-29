@@ -197,6 +197,18 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(-
 #page-projecao .kpi-row{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
 #page-projecao .k-val{overflow-wrap:anywhere}
 #page-projecao .k-sub{font-size:.8rem;line-height:1.5;margin-top:6px}
+#res-form{grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr))}
+#res-form [hidden]{display:none}
+#res-lista .caix-card{overflow-wrap:anywhere}
+#res-lista p{font-size:.82rem;margin:6px 0;color:var(--text2)}
+#nota-form,#page-anotacoes .kpi-row{grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr))}
+#nota-form [hidden]{display:none}
+#nota-texto{resize:vertical;line-height:1.5}
+#page-anotacoes{overflow-wrap:anywhere}
+.nota-linha{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.nota-item{border-top:1px solid var(--border);margin-top:14px;padding-top:14px;font-size:.86rem}
+.nota-item p{white-space:pre-wrap;line-height:1.5;margin:8px 0}
+.nota-resumo{font-size:.8rem;color:var(--text2);margin-top:6px}
 
 /* ── BUTTONS ── */
 .btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:var(--radius-sm);border:none;font-family:inherit;font-size:.83rem;font-weight:700;cursor:pointer;transition:all .15s;letter-spacing:-.1px}
@@ -571,6 +583,7 @@ tr.pago-row td:last-child,tr.pago-row td:nth-last-child(2){opacity:1;text-decora
         <button class="nav-subitem" data-page="fixos">Gastos fixos <span class="badge-nav" id="fixos-badge" style="display:none">0</span></button>
         <button class="nav-subitem" data-page="variados">Gastos variados <span class="badge-nav" id="variados-badge" style="display:none">0</span></button>
         <button class="nav-subitem" data-page="pendencias">Pendências <span class="badge-nav" id="pend-badge" style="display:none">0</span></button>
+        <button class="nav-subitem" data-page="reservas">Reservas</button>
         <button class="nav-subitem" data-page="projecao">Projeção</button>
       </div>
     </div>
@@ -587,6 +600,7 @@ tr.pago-row td:last-child,tr.pago-row td:nth-last-child(2){opacity:1;text-decora
       <button class="nav-item nav-main" data-page="categorias"><span class="icon">•••</span> Mais <span class="nav-chevron">›</span></button>
       <div class="nav-submenu">
         <button class="nav-subitem" data-page="categorias">Categorias</button>
+        <button class="nav-subitem" data-page="anotacoes">Anotações</button>
         <button class="nav-subitem" onclick="abrirModalExport()">Exportar dados</button>
       </div>
     </div>
@@ -756,7 +770,9 @@ tr.pago-row td:last-child,tr.pago-row td:nth-last-child(2){opacity:1;text-decora
 
 <!-- GASTOS FIXOS -->
 <div class="page" id="page-fixos">
-  <div class="page-header"><h2>Gastos Fixos</h2><p>Assinaturas, aluguel e despesas mensais recorrentes</p></div>
+  <div class="page-header"><h2>Gastos Fixos</h2><p>Assinaturas, aluguel e despesas mensais recorrentes</p>
+    <button class="btn btn-ghost btn-sm mt-8" onclick="navigateToPage('reservas')">Ver reservas</button>
+  </div>
   <div id="fixos-alert" style="display:none" class="auto-alert">
     <div class="auto-alert-text">⚡ Fixos pendentes neste mês<small id="fixos-alert-sub"></small></div>
     <button class="btn btn-warning" onclick="executarTodosFixos()">⚡ Executar Todos</button>
@@ -855,9 +871,10 @@ tr.pago-row td:last-child,tr.pago-row td:nth-last-child(2){opacity:1;text-decora
   <div id="tab-caixinhas" class="tab-pane active">
     <div class="card">
       <div class="card-title"><span class="dot" style="background:var(--cya-m)"></span>Nova Caixinha</div>
-      <div class="form-grid fg-3">
+      <div class="form-grid fg-4">
         <div class="field"><label>Nome</label><input type="text" id="cx-nome" placeholder="Ex: Viagem Europa"></div>
-        <div class="field"><label>Meta (R$)</label><input type="number" id="cx-meta" step="0.01" min="0" placeholder="5000,00"></div>
+        <div class="field"><label for="cx-inicial">Saldo inicial (R$)</label><input type="number" id="cx-inicial" step="0.01" min="0" placeholder="0,00"></div>
+        <div class="field"><label for="cx-meta">Meta (R$) · opcional</label><input type="number" id="cx-meta" step="0.01" min="0.01" placeholder="Sem meta"></div>
         <div class="field"><label>Descrição</label><input type="text" id="cx-desc" placeholder="Opcional"></div>
         <div class="field span-all">
           <label for="cx-icon">Ícone (opcional)</label>
@@ -953,6 +970,24 @@ tr.pago-row td:last-child,tr.pago-row td:nth-last-child(2){opacity:1;text-decora
   </div>
 </div>
 
+<!-- RESERVAS -->
+<div class="page" id="page-reservas">
+  <div class="page-header"><h2>Reservas</h2><p>Planeje quanto guardar para cada objetivo. As projeções não incluem rendimentos nem movimentam seu dinheiro.</p></div>
+  <form class="card form-grid" id="res-form" onsubmit="event.preventDefault();salvarReserva()">
+    <div class="field"><label for="res-nome">Para quê?</label><input id="res-nome" required placeholder="Ex. Casamento"></div>
+    <div class="field"><label for="res-local">Onde guardar?</label><input id="res-local" list="res-locais" required placeholder="Conta ou caixinha"><datalist id="res-locais"></datalist></div>
+    <div class="field"><label for="res-valor">Por mês (R$)</label><input id="res-valor" type="number" min="0.01" step="0.01" required placeholder="0,00"></div>
+    <div class="field"><label for="res-inicio">Primeiro depósito</label><input id="res-inicio" type="month" min="1000-01" max="9999-12" required></div>
+    <div class="field"><label for="res-prazo">Prazo em meses</label><input id="res-prazo" type="number" min="1" step="1" value="12" required></div>
+    <div class="span-all">
+      <button class="btn btn-primary" id="res-salvar">+ Criar reserva</button>
+      <button class="btn btn-ghost" type="button" id="res-cancelar" hidden onclick="limparReserva()">Cancelar</button>
+    </div>
+  </form>
+  <div class="card-title" id="res-total" aria-live="polite"></div>
+  <div class="caix-grid" id="res-lista"></div>
+</div>
+
 <!-- PROJEÇÃO -->
 <div class="page" id="page-projecao">
   <div class="page-header">
@@ -994,6 +1029,30 @@ tr.pago-row td:last-child,tr.pago-row td:nth-last-child(2){opacity:1;text-decora
       </div>
     </div>
   </div>
+</div>
+
+<div class="page" id="page-anotacoes">
+  <div class="page-header">
+    <h2>Anotações</h2>
+    <p>Divida o dinheiro de cada banco por finalidade. Anote cada parte uma única vez, inclusive o que está livre para gastar.</p>
+  </div>
+  <div class="kpi-row" aria-live="polite">
+    <div class="kpi-card accent-green"><div class="k-label">Livre para gastar</div><div class="k-val text-green" id="nota-livre"></div></div>
+    <div class="kpi-card accent-lil"><div class="k-label">Reservado</div><div class="k-val" id="nota-reservado"></div></div>
+    <div class="kpi-card accent-cya"><div class="k-label">Total anotado</div><div class="k-val" id="nota-total"></div></div>
+  </div>
+  <form class="card form-grid" id="nota-form" onsubmit="event.preventDefault();salvarNota()">
+    <div class="field"><label for="nota-banco">Banco ou local</label><input id="nota-banco" list="nota-locais" placeholder="Ex. Mercado Pago" autocomplete="off"><datalist id="nota-locais"></datalist></div>
+    <div class="field"><label for="nota-valor">Valor (R$) · opcional</label><input id="nota-valor" type="number" min="0" step="0.01" placeholder="0,00"></div>
+    <div class="field"><label for="nota-tipo">Disponibilidade</label><select id="nota-tipo"><option value="reservado">Reservado</option><option value="livre">Livre para gastar</option></select></div>
+    <div class="field span-all"><label for="nota-texto">Finalidade ou anotação</label><textarea id="nota-texto" rows="3" required placeholder="Ex. Entrada do apartamento"></textarea></div>
+    <div class="span-all">
+      <button class="btn btn-primary" id="nota-salvar">+ Salvar anotação</button>
+      <button class="btn btn-ghost" type="button" id="nota-cancelar" hidden onclick="limparNota()">Cancelar</button>
+      <p class="nota-resumo">Os totais usam apenas os valores anotados e não alteram contas ou caixinhas. Anotações sem valor ficam fora da soma.</p>
+    </div>
+  </form>
+  <div id="nota-lista"></div>
 </div>
 
 <!-- CATEGORIAS -->
@@ -1248,7 +1307,8 @@ tr.pago-row td:last-child,tr.pago-row td:nth-last-child(2){opacity:1;text-decora
         <button type="button" class="btn btn-ghost" onclick="$('cx-nova-icon').value=''">Limpar</button>
       </div>
     </div>
-    <div class="field"><label for="cx-nova-meta">Meta (R$)</label><input id="cx-nova-meta" type="number" min="0.01" step="0.01" required></div>
+    <div class="field"><label for="cx-nova-inicial">Saldo inicial (R$)</label><input id="cx-nova-inicial" type="number" min="0" step="0.01" placeholder="0,00"></div>
+    <div class="field"><label for="cx-nova-meta">Meta (R$) · opcional</label><input id="cx-nova-meta" type="number" min="0.01" step="0.01" placeholder="Sem meta"></div>
     <div class="field"><label for="cx-nova-desc">Descrição (opcional)</label><input id="cx-nova-desc"></div>
     <div class="modal-footer">
       <button type="button" class="btn btn-ghost" id="cx-form-voltar" onclick="mostrarNovaCaixinha(false)">Voltar</button>
@@ -1290,6 +1350,8 @@ const DEFAULT_STATE = () => ({
   gastosVariados: [],
   cartoes: [],
   caixinhas: [],
+  reservas: [],
+  anotacoes: [],
   movimentacoes: [], transferencias: [], faturasPagas: [], pendencias: [],
   lembretes: [], investimentos: [],
   tiposEntrada: ['Salário','13º Salário','Pix','Transferência','VR / VA','Dinheiro','Rendimento','Freelance','Bônus','Outro'],
@@ -1368,7 +1430,7 @@ async function loadFromCloud(userId){
         if(f.parcelasRestantes===undefined)f.parcelasRestantes=null;
       });
       S.cartoes.forEach(c=>{if(c.fechamento===undefined)c.fechamento=null;});
-      const allIds=[...S.entradas,...S.saidas,...S.fixos,...S.gastosVariados,...S.cartoes,...S.caixinhas,...S.movimentacoes,...S.transferencias,...S.faturasPagas,...S.pendencias,...S.categorias,...S.fixosExecucoes,...S.lembretes,...S.investimentos].map(x=>x.id||0);
+      const allIds=[...S.entradas,...S.saidas,...S.fixos,...S.gastosVariados,...S.cartoes,...S.caixinhas,...S.reservas,...S.anotacoes,...S.movimentacoes,...S.transferencias,...S.faturasPagas,...S.pendencias,...S.categorias,...S.fixosExecucoes,...S.lembretes,...S.investimentos].map(x=>x.id||0);
       if(allIds.length) S.uid = Math.max(S.uid,...allIds)+1;
       completarParcelamentosAntigos();
     }
@@ -1460,6 +1522,8 @@ function updateUserChip(user){
 }
 
 async function initApp(user){
+  limparNota();
+  limparReserva();
   currentUser = user;
   updateUserChip(user);
   setLoginLoading(true,'Carregando seus dados...');
@@ -1493,7 +1557,7 @@ const caixinhaById=id=>S.caixinhas.find(cx=>cx.id===id);
 const rotuloCaixinha=cx=>cx.icon?cx.icon+' '+cx.nome:cx.nome;
 function saldoCaixinha(cx){
   const depositos=S.entradas.filter(e=>e.cxId===cx.id).reduce((s,e)=>s+e.val,0);
-  return S.movimentacoes.filter(m=>m.cxId===cx.id).reduce((s,m)=>m.tipo==='entrada'?s+m.val:s-m.val,depositos);
+  return S.movimentacoes.filter(m=>m.cxId===cx.id).reduce((s,m)=>m.tipo==='entrada'?s+m.val:s-m.val,depositos+(cx.saldoInicial||0)+(cx.ajusteSaldo||0));
 }
 const catGasto=catId=>S.saidas.filter(s=>s.catId===catId).reduce((a,s)=>a+s.val,0);
 const mFilter=arr=>arr.filter(x=>x.mes===S.mesAtivo);
@@ -1644,9 +1708,9 @@ function navigateToPage(page){
   const target=$('page-'+page);if(!target)return;
   const groupByPage={
     extrato:'movimentacoes',entradas:'movimentacoes',saidas:'movimentacoes',transferencias:'movimentacoes',
-    fixos:'planejamento',variados:'planejamento',pendencias:'planejamento',projecao:'planejamento',
+    fixos:'planejamento',variados:'planejamento',pendencias:'planejamento',reservas:'planejamento',projecao:'planejamento',
     investimentos:'investimentos',caixinhas:'investimentos',
-    categorias:'mais'
+    categorias:'mais',anotacoes:'mais'
   };
   const group=groupByPage[page]||null;
   document.querySelectorAll('.nav-main').forEach(b=>{
@@ -1661,11 +1725,13 @@ function navigateToPage(page){
   target.classList.add('active');
   if(page==='extrato')renderExtrato();
   if(page==='categorias')renderCategorias();
+  if(page==='anotacoes')renderAnotacoes();
   if(page==='dashboard')renderDashboard();
   if(page==='pendencias')renderPendencias();
   if(page==='fixos')renderFixos();
   if(page==='variados')renderGastosVariados();
   if(page==='projecao')calcularProjecao();
+  if(page==='reservas')renderReservas();
   if(page==='investimentos')renderInvestimentos();
   if(page==='caixinhas')showCaixTab('tab-caixinhas',$('tab-btn-caixinhas'));
   if(page==='transferencias')renderTransferencias();
@@ -1752,7 +1818,8 @@ function abrirCaixinhas(id){
     botao.type='button';
     botao.className='btn cx-opcao';
     botao.setAttribute('aria-pressed',String(cx.id===selecionada));
-    botao.innerHTML=`<strong>${escapeHtml(rotuloCaixinha(cx))}</strong><span>${brl(saldoCaixinha(cx))}<small>Meta de ${brl(cx.meta)}</small></span>`;
+    const meta=cx.meta>0?`<small>Meta de ${brl(cx.meta)}</small>`:'';
+    botao.innerHTML=`<strong>${escapeHtml(rotuloCaixinha(cx))}</strong><span>${brl(saldoCaixinha(cx))}${meta}</span>`;
     botao.onclick=()=>selecionarCaixinha(cx.id);
     lista.appendChild(botao);
   }
@@ -1770,6 +1837,8 @@ function mostrarNovaCaixinha(criar){
   $('cx-nova-form').hidden=!criar;
   $('cx-escolher-titulo').textContent=editar?'Editar caixinha':criar?'Nova caixinha':'Escolha uma caixinha';
   $('cx-form-voltar').textContent=editar?'Cancelar':'Voltar';
+  $('cx-nova-inicial').labels[0].textContent=editar?'Saldo atual (R$)':'Saldo inicial (R$)';
+  $('cx-nova-inicial').required=editar;
   $('cx-form-salvar').textContent=editar?'Salvar':'Criar e selecionar';
   if(criar)$('cx-nova-nome').focus();
   else if($('escolher-caixinha').open)$('cx-nova-btn').focus();
@@ -1785,7 +1854,8 @@ function editarCaixinha(id){
   const dialog=$('escolher-caixinha');
   dialog.dataset.edicao=id;
   $('cx-nova-nome').value=cx.nome;
-  $('cx-nova-meta').value=cx.meta;
+  $('cx-nova-inicial').value=saldoCaixinha(cx).toFixed(2);
+  $('cx-nova-meta').value=cx.meta>0?cx.meta:'';
   $('cx-nova-desc').value=cx.desc||'';
   $('cx-nova-icon').value=cx.icon||'';
   mostrarNovaCaixinha(true);
@@ -2409,9 +2479,12 @@ async function abrirSeletorEmoji(id){
 }
 function salvarCaixinha(prefix,id){
   const nome=$(prefix+'-nome').value.trim();
-  const meta=Number($(prefix+'-meta').value);
+  const inicial=$(prefix+'-inicial'),metaCampo=$(prefix+'-meta');
+  const saldo=Number(inicial.value);
+  const meta=metaCampo.value===''?null:Number(metaCampo.value);
   const desc=$(prefix+'-desc').value.trim();
-  if(!nome||!Number.isFinite(meta)||meta<=0)return alert('Informe o nome e uma meta maior que zero.');
+  if(!nome)return alert('Informe o nome da caixinha.');
+  if(!inicial.reportValidity()||!metaCampo.reportValidity())return;
   const icon=$(prefix+'-icon').value.trim();
   if(icon){
     const emoji=/[\p{Extended_Pictographic}\p{Regional_Indicator}\u20e3]/u.test(icon);
@@ -2420,6 +2493,11 @@ function salvarCaixinha(prefix,id){
   }
   const cx=id?caixinhaById(id):{id:uid()};
   if(!cx)return;
+  if(id){
+    // Corrige apenas a diferença, preservando o saldo de abertura e os lançamentos.
+    const diferenca=Math.round(saldo*100)-Math.round(saldoCaixinha(cx)*100);
+    if(diferenca)cx.ajusteSaldo=(Math.round((cx.ajusteSaldo||0)*100)+diferenca)/100;
+  }else cx.saldoInicial=saldo;
   Object.assign(cx,{nome,meta,desc,icon});
   if(!id)S.caixinhas.push(cx);
   save();renderCaixinhas();renderDashboard();
@@ -2427,7 +2505,7 @@ function salvarCaixinha(prefix,id){
 }
 function addCaixinha(){
   if(!salvarCaixinha('cx'))return;
-  $('cx-nome').value='';$('cx-meta').value='';$('cx-desc').value='';
+  $('cx-nome').value='';$('cx-inicial').value='';$('cx-meta').value='';$('cx-desc').value='';
   $('cx-icon').value='';
 }
 function addMovimentacao(){const data=$('mov-data').value,cxId=parseInt($('mov-cx').value),tipo=$('mov-tipo').value;const val=parseFloat($('mov-val').value),cartaoId=parseInt($('mov-cartao').value)||null,obs=$('mov-obs').value;if(!cxId||isNaN(val)||val<=0)return alert('Selecione caixinha e valor.');S.movimentacoes.push({id:uid(),data,mes:S.mesAtivo,cxId,tipo,val,cartaoId,obs});$('mov-val').value='';$('mov-obs').value='';save();renderCaixinhas();renderDashboard();renderCartoes();}
@@ -2442,11 +2520,29 @@ function delCaixinha(id){
   atualizarEntradas();
 }
 function delMov(id){S.movimentacoes=S.movimentacoes.filter(m=>m.id!==id);save();renderCaixinhas();renderDashboard();}
+function cartaoCaixinha(cx,editar=false){
+  const saldo=saldoCaixinha(cx);
+  const percentual=cx.meta>0?saldo/cx.meta*100:0;
+  const progresso=cx.meta>0?`
+    <div class="caix-meta">Meta: ${brl(cx.meta)}</div>
+    <div class="progress"><div class="progress-fill" style="width:${Math.max(0,Math.min(100,percentual))}%;background:var(--cya-m)"></div></div>
+    <div class="caix-pct">${percentual.toFixed(1)}% atingido</div>`:'';
+  return `<div class="caix-card">
+    <h3>${escapeHtml(rotuloCaixinha(cx))}</h3>
+    <div class="caix-saldo">${brl(saldo)}</div>
+    ${progresso}
+    ${editar&&cx.desc?`<div class="text-muted mt-8" style="font-size:.7rem">${escapeHtml(cx.desc)}</div>`:''}
+    ${editar?`<div class="mt-16" style="display:flex;gap:6px">
+      <button class="btn btn-ghost btn-sm" onclick="editarCaixinha(${cx.id})">Editar</button>
+      <button class="btn btn-danger btn-sm" onclick="delCaixinha(${cx.id})">Remover</button>
+    </div>`:''}
+  </div>`;
+}
 function renderCaixinhas(){
   const sel=$('mov-cx');if(sel)sel.innerHTML=S.caixinhas.map(cx=>`<option value="${cx.id}">${escapeHtml(rotuloCaixinha(cx))}</option>`).join('');
   const grid=$('caix-grid');
   if(!S.caixinhas.length){grid.innerHTML='<p class="text-muted" style="font-style:italic">Nenhuma caixinha</p>';}
-  else grid.innerHTML=S.caixinhas.map(cx=>{const s=saldoCaixinha(cx),p=cx.meta>0?Math.min(100,s/cx.meta*100):0;return`<div class="caix-card"><h3>${escapeHtml(rotuloCaixinha(cx))}</h3><div class="caix-saldo">${brl(s)}</div><div class="caix-meta">Meta: ${brl(cx.meta)}</div><div class="progress"><div class="progress-fill" style="width:${p}%;background:var(--cya-m)"></div></div><div class="caix-pct">${p.toFixed(1)}% atingido</div>${cx.desc?`<div class="text-muted mt-8" style="font-size:.7rem">${escapeHtml(cx.desc)}</div>`:''}<div class="mt-16" style="display:flex;gap:6px"><button class="btn btn-ghost btn-sm" onclick="editarCaixinha(${cx.id})">Editar</button><button class="btn btn-danger btn-sm" onclick="delCaixinha(${cx.id})">Remover</button></div></div>`;}).join('');
+  else grid.innerHTML=S.caixinhas.map(cx=>cartaoCaixinha(cx,true)).join('');
   const tb=$('tb-movs');
   const receitas=mFilter(S.entradas).filter(e=>e.cxId).map(e=>({...e,tipo:'entrada',receita:true}));
   const movsMes=[...mFilter(S.movimentacoes),...receitas].sort((a,b)=>a.id-b.id);
@@ -2703,11 +2799,145 @@ function renderDashboard(){
   const donutEl=$('dash-donut');
   if(!catTotals.length){donutEl.innerHTML='<p class="text-muted" style="font-style:italic;font-size:.8rem">Sem dados</p>';}
   else{const r=50,cx2=60,cy2=60,circ=2*Math.PI*r;let offset=0;const slices=catTotals.map(c=>{const d=c.total/grandTotal*circ;const sl=`<circle r="${r}" cx="${cx2}" cy="${cy2}" fill="none" stroke="${c.cor}" stroke-width="18" stroke-dasharray="${d} ${circ-d}" stroke-dashoffset="${-offset}" transform="rotate(-90 ${cx2} ${cy2})"/>`;offset+=d;return sl;}).join('');donutEl.innerHTML=`<svg width="120" height="120" viewBox="0 0 120 120"><circle r="${r}" cx="${cx2}" cy="${cy2}" fill="none" stroke="var(--border)" stroke-width="18"/>${slices}</svg><div class="donut-legend">${catTotals.slice(0,5).map(c=>`<div class="legend-row"><div class="l-dot" style="background:${c.cor}"></div><span class="l-name">${c.icon} ${c.nome}</span><span class="l-val">${brl(c.total)}</span></div>`).join('')}</div>`;}
-  $('dash-caix').innerHTML=S.caixinhas.length?S.caixinhas.map(cx=>{const s=saldoCaixinha(cx),p=cx.meta>0?Math.min(100,s/cx.meta*100):0;return`<div class="caix-card"><h3>${escapeHtml(rotuloCaixinha(cx))}</h3><div class="caix-saldo">${brl(s)}</div><div class="caix-meta">Meta: ${brl(cx.meta)}</div><div class="progress"><div class="progress-fill" style="width:${p}%;background:var(--cya-m)"></div></div><div class="caix-pct">${p.toFixed(1)}%</div></div>`;}).join(''):'<p class="text-muted" style="font-style:italic">Nenhuma caixinha</p>';
+  $('dash-caix').innerHTML=S.caixinhas.map(cx=>cartaoCaixinha(cx)).join('')||'<p class="text-muted" style="font-style:italic">Nenhuma caixinha</p>';
   renderDashCard();calcRend();
 }
 
+// ════ ANOTAÇÕES ════
+function limparNota(){
+  $('nota-form').reset();
+  delete $('nota-form').dataset.edicao;
+  $('nota-salvar').textContent='+ Salvar anotação';
+  $('nota-cancelar').hidden=true;
+}
+function salvarNota(){
+  const id=Number($('nota-form').dataset.edicao);
+  const banco=$('nota-banco').value.trim().replace(/\s+/g,' ');
+  const texto=$('nota-texto').value.trim();
+  const valor=$('nota-valor');
+  const centavos=valor.value===''?null:Math.round(valor.valueAsNumber*100);
+  if(!texto)return alert('Escreva uma anotação.');
+  if(centavos!==null&&!Number.isSafeInteger(centavos))return alert('Confira o valor informado.');
+  const dados={banco,texto,centavos,livre:$('nota-tipo').value==='livre'};
+  if(id)Object.assign(S.anotacoes.find(n=>n.id===id),dados);
+  else S.anotacoes.unshift({id:uid(),...dados});
+  limparNota();save();renderAnotacoes();
+}
+function editarNota(id){
+  const n=S.anotacoes.find(n=>n.id===id);
+  $('nota-form').dataset.edicao=id;
+  $('nota-banco').value=n.banco;
+  $('nota-texto').value=n.texto;
+  $('nota-valor').value=n.centavos===null?'':(n.centavos/100).toFixed(2);
+  $('nota-tipo').value=n.livre?'livre':'reservado';
+  $('nota-salvar').textContent='Salvar alterações';
+  $('nota-cancelar').hidden=false;
+  $('nota-banco').focus();
+}
+function removerNota(id){
+  if(!confirm('Excluir esta anotação?'))return;
+  S.anotacoes=S.anotacoes.filter(n=>n.id!==id);
+  if(Number($('nota-form').dataset.edicao)===id)limparNota();
+  save();renderAnotacoes();
+}
+function renderAnotacoes(){
+  const grupos=new Map();
+  let total=0,livre=0;
+  for(const n of S.anotacoes){
+    const chave=n.banco.toLocaleLowerCase('pt-BR');
+    if(!grupos.has(chave))grupos.set(chave,{banco:n.banco,notas:[],total:0,livre:0});
+    const g=grupos.get(chave);
+    g.notas.push(n);
+    if(n.centavos===null)continue;
+    total+=n.centavos;
+    g.total+=n.centavos;
+    if(n.livre){livre+=n.centavos;g.livre+=n.centavos;}
+  }
+  $('nota-total').textContent=brl(total/100);
+  $('nota-livre').textContent=brl(livre/100);
+  $('nota-reservado').textContent=brl((total-livre)/100);
+  const bancos=[...grupos.values()];
+  const locais=new Set([...bancos.map(g=>g.banco),...S.cartoes.map(c=>c.nome)]);
+  $('nota-locais').replaceChildren(...[...locais].filter(Boolean).map(b=>new Option(b,b)));
+  $('nota-lista').innerHTML=bancos.map(g=>`<section class="card">
+    <div class="nota-linha"><h3>${escapeHtml(g.banco||'Sem banco informado')}</h3><strong>${brl(g.total/100)}</strong></div>
+    <div class="nota-resumo"><strong class="text-green">Livre ${brl(g.livre/100)}</strong> · Reservado ${brl((g.total-g.livre)/100)}</div>
+    ${g.notas.map(n=>`<div class="nota-item">
+      ${n.centavos===null?'':`<div class="nota-linha"><strong>${brl(n.centavos/100)}</strong>
+        <span class="badge ${n.livre?'bg-green':'bg-lil'}">${n.livre?'Livre para gastar':'Reservado'}</span></div>`}
+      <p>${escapeHtml(n.texto)}</p>
+      <button class="btn btn-ghost btn-sm" onclick="editarNota(${n.id})">Editar</button>
+      <button class="btn btn-danger btn-sm" onclick="removerNota(${n.id})">Excluir</button>
+    </div>`).join('')}
+  </section>`).join('')||'<p class="text-muted">Nenhuma anotação ainda.</p>';
+}
+
 // ════ PROJEÇÃO ════
+function limparReserva(){
+  const form=$('res-form');
+  form.reset();
+  delete form.dataset.edicao;
+  $('res-inicio').value=S.mesAtivo;
+  $('res-salvar').textContent='+ Criar reserva';
+  $('res-cancelar').hidden=true;
+}
+function salvarReserva(){
+  const id=Number($('res-form').dataset.edicao);
+  const nome=$('res-nome').value.trim(),local=$('res-local').value.trim();
+  const centavos=Math.round($('res-valor').valueAsNumber*100);
+  const inicio=$('res-inicio').value,prazo=$('res-prazo').valueAsNumber;
+  if(!nome||!local)return alert('Informe o objetivo e onde vai guardar o dinheiro.');
+  if(!Number.isSafeInteger(centavos*prazo)||mesDaParcela(inicio,prazo-1).length!==7)
+    return alert('Confira o valor e o prazo da reserva.');
+  const dados={nome,local,centavos,inicio,prazo};
+  if(id)Object.assign(S.reservas.find(r=>r.id===id),dados);
+  else S.reservas.push({id:uid(),...dados});
+  limparReserva();
+  save();renderReservas();
+}
+function editarReserva(id){
+  const r=S.reservas.find(r=>r.id===id);
+  $('res-form').dataset.edicao=id;
+  $('res-nome').value=r.nome;
+  $('res-local').value=r.local;
+  $('res-valor').value=(r.centavos/100).toFixed(2);
+  $('res-inicio').value=r.inicio;
+  $('res-prazo').value=r.prazo;
+  $('res-salvar').textContent='Salvar alterações';
+  $('res-cancelar').hidden=false;
+  $('res-nome').focus();
+}
+function removerReserva(id){
+  if(!confirm('Remover esta reserva do planejamento?'))return;
+  S.reservas=S.reservas.filter(r=>r.id!==id);
+  if(Number($('res-form').dataset.edicao)===id)limparReserva();
+  save();renderReservas();
+}
+function renderReservas(){
+  if(!$('res-form').dataset.edicao)$('res-inicio').value=S.mesAtivo;
+  const locais=[...S.caixinhas.map(c=>'Caixinha · '+c.nome),...S.cartoes.map(c=>c.nome)];
+  $('res-locais').replaceChildren(...locais.map(local=>new Option(local,local)));
+  let total=0;
+  $('res-lista').innerHTML=S.reservas.map(r=>{
+    const fim=mesDaParcela(r.inicio,r.prazo-1);
+    const ativa=r.inicio<=S.mesAtivo&&S.mesAtivo<=fim;
+    if(ativa)total+=r.centavos;
+    return `<div class="caix-card">
+      <h3>${escapeHtml(r.nome)}</h3>
+      <p>${escapeHtml(r.local)}</p>
+      <div class="caix-saldo">${brl(r.centavos/100)} / mês</div>
+      <p>${getMesDisplay(r.inicio)} a ${getMesDisplay(fim)}</p>
+      <p>Total em ${r.prazo===1?'1 mês':r.prazo+' meses'} · <strong>${brl(r.centavos*r.prazo/100)}</strong></p>
+      <span class="badge ${ativa?'bg-cya':'bg-gray'}">${ativa?'Neste mês':S.mesAtivo<r.inicio?'Futura':'Encerrada'}</span>
+      <div class="mt-16">
+        <button class="btn btn-ghost btn-sm" onclick="editarReserva(${r.id})">Editar</button>
+        <button class="btn btn-danger btn-sm" onclick="removerReserva(${r.id})">Remover</button>
+      </div>
+    </div>`;
+  }).join('')||'<p>Nenhuma reserva criada.</p>';
+  $('res-total').textContent='Total previsto para '+getMesDisplay(S.mesAtivo)+' · '+brl(total/100);
+}
+
 function calcularProjecao(){
   const meta=$('proj-meta'),saldo=$('proj-saldo'),prazo=$('proj-prazo');
   const meses=prazo.valueAsNumber*Number($('proj-unidade').value);
@@ -2809,6 +3039,8 @@ responsiveTableObserver.observe(document.body,{childList:true,subtree:true});
 
 // ════ RENDER ALL ════
 function renderAll(){
+  renderAnotacoes();
+  renderReservas();
   calcularProjecao();
   renderEntradas();renderSaidas();renderFixos();renderGastosVariados();renderCartoes();renderCaixinhas();
   renderTransferencias();renderCategorias();renderDashboard();renderPendencias();
@@ -2830,7 +3062,7 @@ async function clearData(){
   if(!confirm('Apagar TODOS os dados da nuvem? Esta ação não pode ser desfeita.')) return;
   if(!currentUser) return;
   await sb.from('bobank_data').delete().eq('user_id', currentUser.id);
-  S = DEFAULT_STATE(); renderAll(); showSync('saved','Dados apagados');
+  S = DEFAULT_STATE(); limparNota();limparReserva();renderAll(); showSync('saved','Dados apagados');
 }
 
 function showLogin() {
